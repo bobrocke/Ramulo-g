@@ -53,4 +53,5 @@ README.md            # minimal
 - **Build tags** must stay on the menubar files (`darwin` / `!darwin`); the
   build on any platform must have exactly one implementation of both
   `setupMenubar` and `windowMenubar`.
-- intents are two spaces
+- Indents are two spaces
+- Use idiomatic Go
