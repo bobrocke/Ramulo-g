@@ -14,12 +14,9 @@ import (
 // of the standard locations.
 var ErrBrewNotFound = errors.New("Homebrew was not found at /opt/homebrew/bin/brew or /usr/local/bin/brew.")
 
-// BrewClient runs the Homebrew command line tool.
-type BrewClient struct{}
-
-// LoadInstalled returns the installed formulae and casks reported by
+// fetchInstalled returns the installed formulae and casks reported by
 // `brew info --json=v2 --installed`.
-func (BrewClient) LoadInstalled() (*BrewInstalled, error) {
+func fetchInstalled() (*BrewInstalled, error) {
 	out, err := runBrew("info", "--json=v2", "--installed")
 	if err != nil {
 		return nil, err
@@ -27,9 +24,9 @@ func (BrewClient) LoadInstalled() (*BrewInstalled, error) {
 	return parseInstalled(out)
 }
 
-// Uninstall removes the named packages without touching their
+// uninstallPackages removes the named packages without touching their
 // dependencies.
-func (BrewClient) Uninstall(names []string) error {
+func uninstallPackages(names []string) error {
 	args := append([]string{"uninstall", "--ignore-dependencies"}, names...)
 	_, err := runBrew(args...)
 	return err
