@@ -5,38 +5,44 @@ package main
 import "github.com/go-gui-org/go-gui/gui"
 
 func setupMenubar(app *gui.App, w *gui.Window) {
-  app.SetNativeMenubar(gui.NativeMenubarCfg{
-    AppName:       "Ramulo",
-    AboutActionID: "help.about",
-    Menus: []gui.NativeMenuCfg{
-      {
-        Title: "File",
-        Items: []gui.NativeMenuItemCfg{
-          {ID: "file.quit", Text: "Quit", Shortcut: gui.Shortcut{Key: gui.KeyQ, Modifiers: gui.ModSuper}},
-        },
-      },
-      {
-        Title: "Help",
-        Items: []gui.NativeMenuItemCfg{
-          {ID: "help.about", Text: "About Ramulo"},
-        },
-      },
-    },
-    OnAction: func(id string) {
-      if id == "file.quit" {
-        gui.DispatchQuitRequest(app)
-        return
-      }
-      w.QueueCommand(func(w *gui.Window) {
-        switch id {
-        case "help.about":
-          openAboutWindow(app)
-        }
-      })
-    },
-  })
+	if app == nil || w == nil {
+		return
+	}
+	appState := gui.State[App](w)
+	enabled := appState.SelectedFormula() != nil && !appState.IsDeleting
+	appState.menuDeleteEnabled = enabled
+
+	app.SetNativeMenubar(gui.NativeMenubarCfg{
+		AppName:       "Ramulo",
+		AboutActionID: "app.about",
+		Menus: []gui.NativeMenuCfg{
+			{
+				Title: "Edit",
+				Items: []gui.NativeMenuItemCfg{
+					{
+						ID:        "package.delete",
+						Text:      "Delete Package…",
+						CommandID: "package.delete",
+						Disabled:  !enabled,
+					},
+				},
+			},
+		},
+		OnAction: func(id string) {
+			switch id {
+			case "app.about":
+				openAboutWindow(app)
+			}
+		},
+	})
+}
+
+// refreshMenubar rebuilds the native menubar so the Delete Package item
+// reflects the current selection and deletion state.
+func refreshMenubar(app *gui.App, w *gui.Window) {
+	setupMenubar(app, w)
 }
 
 func windowMenubar(w *gui.Window) gui.View {
-  return nil
+	return nil
 }

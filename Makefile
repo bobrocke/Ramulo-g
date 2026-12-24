@@ -1,10 +1,13 @@
-.PHONY: build run vet tidy
+.PHONY: build run test vet tidy
 
 build:
 	go build -o Ramulo .
 
 run:
 	go run .
+
+test:
+	go test ./...
 
 vet:
 	go vet ./...
