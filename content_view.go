@@ -297,28 +297,3 @@ func deleteDialogContent(w *gui.Window) gui.View {
 		},
 	})
 }
-
-// confirmDelete dismisses the dialog and deletes the pending formula
-// with the chosen option.
-func confirmDelete(w *gui.Window) {
-	app := gui.State[App](w)
-	if app.FormulaPendingDeletion == nil || app.Installed == nil {
-		return
-	}
-	target := *app.FormulaPendingDeletion
-	var chosen *FormulaDeletionOption
-	for _, option := range app.Installed.DeletionOptions(&target) {
-		if option.ID == app.DeleteOptionID {
-			o := option
-			chosen = &o
-			break
-		}
-	}
-	if chosen == nil {
-		return
-	}
-
-	app.FormulaPendingDeletion = nil
-	w.DialogDismiss()
-	deleteFormula(w, target.ID(), *chosen)
-}

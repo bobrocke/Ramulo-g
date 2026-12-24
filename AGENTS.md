@@ -17,36 +17,47 @@ Ramulo app.
 
 - `go build ./...` — compile (pure Go; Metal backend on darwin).
 - `go run .` — run the app.
-- `go test ./...` — tests for brew models, views, and helpers.
+- `go test ./...` — model tests and the window integration test.
 - `go vet ./...` — static checks.
 - `go mod tidy` — tidy module requirements.
 
 ## Layout
 
+A single `package main`, split by role:
+
 ```
-ramulo.go          # package main: App state, main(), mainView(w *gui.Window) gui.View,
-                   #   commands, background load/delete flows
-brew_models.go     # brew info JSON models, dependency/dependent traversal, deletion options
-brew_client.go     # brew CLI wrapper (info --json=v2 --installed, uninstall)
-content_view.go    # package columns, dependency map, delete confirmation dialog
-about.go           # About window (openAboutWindow, aboutView)
-menubar_darwin.go  # //go:build darwin — native macOS menu bar (setupMenubar, refreshMenubar)
-menubar_other.go   # //go:build !darwin — in-window Menubar view (windowMenubar)
-README.md          # overview and commands
+main.go          # appVersion, App state, main() window setup
+state.go         # SelectedFormula, commands, menubar refresh, selection updates
+workflow.go      # background load/delete flows, delete dialog request + confirm
+brew_models.go   # brew info JSON models, dependency graph, deletion options
+brew_client.go   # brew CLI wrapper (info --json=v2 --installed, uninstall)
+main_view.go     # mainView, progressRow
+content_view.go  # package columns, dependency map, rows, delete dialog content
+about.go         # openURL, openAboutWindow, aboutView
+menubar_darwin.go # //go:build darwin — native macOS menubar (setupMenubar, refreshMenubar, windowMenubar)
+menubar_other.go  # //go:build !darwin — in-window Menubar view
+brew_models_test.go # model + helper unit tests
+view_test.go     # window integration test
+README.md        # overview and commands
 ```
+
+Keep responsibilities separated by file: model files must not import
+`gui`; views read `gui.State[App](w)` and call handler funcs; handlers
+mutate the `App` through `gui.State[App](w)`. Avoid new packages or
+adapter layers unless the app grows well beyond its current size.
 
 ## Conventions
 
-- **View pattern**: every screen is a `func mainView(w *gui.Window) gui.View`
-  installed via `w.UpdateView(mainView)` in `WindowCfg.OnInit`.
-- **State**: app state lives in a struct stored in `WindowCfg.State`, accessed
-  with `gui.State[App](w)`; mutations from callbacks happen through that
+- **View pattern**: `mainView(w *gui.Window) gui.View` is installed via
+  `w.UpdateView(mainView)` in `WindowCfg.OnInit`.
+- **State**: app state lives in `App`, stored in `WindowCfg.State` and accessed
+  with `gui.State[App](w)`. Mutations from callbacks happen through that
   pointer, then `ctx.Consume()`. Background goroutines must post results back
   with `w.QueueCommand` followed by `w.InvalidateLayout()`.
 - **Platform split**: macOS gets a native menu bar (`*gui.App.SetNativeMenubar`)
   and `windowMenubar` returns nil; other platforms get an in-window
-  `gui.Menubar` view prepended in `mainView`. Keep both files' menu actions
-  in sync.
+  `gui.Menubar` view prepended in `mainView`. Keep both menubar files' menu
+  actions in sync.
 - **Menu item IDs / commands**: commands are registered in `registerCommands`
   (`package.delete`, `package.delete.context`). The Darwin native menu item's
   `ID` must equal the command ID so the app's action callback dispatches to the
@@ -60,8 +71,9 @@ README.md          # overview and commands
 - **Widget IDs**: required for focusable/scrollable widgets and any
   state-keyed widget (inputs, scroll containers). e.g. `ID: "click-btn"`.
   Compose with `gui.ScopeID`/`gui.ScopeIDN`; a leaf containing `:` is absolute.
-- **Build tags** must stay on the menubar files (`darwin` / `!darwin`); the
-  build on any platform must have exactly one implementation of both
-  `setupMenubar` and `windowMenubar`.
+  Integration tests reference these IDs.
+- **Build tags** must stay on the menubar files (`darwin` / `!darwin`); any
+  platform build must have exactly one implementation of `setupMenubar`,
+  `refreshMenubar`, and `windowMenubar`.
 - Indents are two spaces
 - Use idiomatic Go
