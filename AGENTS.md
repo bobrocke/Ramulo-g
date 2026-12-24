@@ -49,7 +49,7 @@ adapter layers unless the app grows well beyond its current size.
 ## Conventions
 
 - **View pattern**: `mainView(w *gui.Window) gui.View` is installed via
-  `w.UpdateView(mainView)` in `WindowCfg.OnInit`.
+  `w.SetView(mainView)` in `WindowCfg.OnInit`.
 - **State**: app state lives in `App`, stored in `WindowCfg.State` and accessed
   with `gui.State[App](w)`. Mutations from callbacks happen through that
   pointer, then `ctx.Consume()`. Background goroutines must post results back

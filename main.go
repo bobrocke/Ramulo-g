@@ -40,7 +40,7 @@ func main() {
 				gui.ThemeDark.WithBorders(true),
 			)
 			registerCommands(w)
-			w.UpdateView(mainView)
+			w.SetView(mainView)
 			loadInstalled(w)
 		},
 	})
