@@ -9,7 +9,7 @@ Ramulo app.
 ## Stack
 
 - **Go 1.27.5** (`go 1.27.5` in go.mod)
-- **go-gui v0.101.0** — GUI toolkit. Do not downgrade; the API used in this
+- **go-gui v0.102.0** — GUI toolkit. Do not downgrade; the API used in this
   repo (`gui.NewApp`, `backend.RunApp`, `gui.State[T]`, `gui.Opt[T]`) is the
   current-generation API and differs from older `backend.Run(w)` examples.
 
