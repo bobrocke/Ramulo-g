@@ -1,24 +1,21 @@
-package main
+package views
 
 import (
 	"fmt"
 
+	"Ramulo/Controllers"
+	"Ramulo/Models"
+
 	"github.com/go-gui-org/go-gui/gui"
 )
-
-// dependencyColumn is one column of the dependency map.
-type dependencyColumn struct {
-	Depth int
-	Items []string
-}
 
 // packageColumns builds the horizontally scrolling row of package
 // columns: root formulae first, then the selected formula's
 // dependencies and the selected dependencies' dependencies.
-func packageColumns(w *gui.Window, app *App) gui.View {
+func packageColumns(w *gui.Window, app *controllers.App) gui.View {
 	installed := app.Installed
 	columns := []gui.View{formulaListColumn(w, app, installed)}
-	for _, col := range makeDependencyColumns(installed, app.SelectedFormula(), app.SelectedDependencyPath) {
+	for _, col := range models.MakeDependencyColumns(installed, app.SelectedFormula(), app.SelectedDependencyPath) {
 		columns = append(columns, dependencyColumnView(w, app, installed, col))
 	}
 
@@ -36,7 +33,7 @@ func packageColumns(w *gui.Window, app *App) gui.View {
 
 // formulaListColumn shows the packages that are not a dependency of
 // another package.
-func formulaListColumn(w *gui.Window, app *App, installed *BrewInstalled) gui.View {
+func formulaListColumn(w *gui.Window, app *controllers.App, installed *models.BrewInstalled) gui.View {
 	roots := installed.RootFormulae()
 	rows := make([]gui.View, 0, len(roots))
 	for _, formula := range roots {
@@ -56,11 +53,11 @@ func formulaListColumn(w *gui.Window, app *App, installed *BrewInstalled) gui.Vi
 	})
 }
 
-func rootFormulaRow(w *gui.Window, app *App, formula *BrewFormula) gui.View {
+func rootFormulaRow(w *gui.Window, app *controllers.App, formula *models.BrewFormula) gui.View {
 	row := formulaRow(w, gui.ScopeID("root-list", "row", formula.ID()),
 		formula.Name, formula.Desc, formula.ID() == app.SelectedFormulaID,
 		func(ctx gui.EventCtx) {
-			selectRootFormula(ctx.Window, formula.ID())
+			controllers.SelectRootFormula(ctx.Window, formula.ID())
 			ctx.Consume()
 		})
 
@@ -75,7 +72,7 @@ func rootFormulaRow(w *gui.Window, app *App, formula *BrewFormula) gui.View {
 				Text:      "Delete Package…",
 				CommandID: "package.delete.context",
 				Action: func(_ *gui.MenuItemCfg, ctx gui.EventCtx) {
-					requestDeletion(ctx.Window, formula)
+					controllers.RequestDeletion(ctx.Window, formula, DeleteDialogContent)
 					ctx.Consume()
 				},
 			},
@@ -85,7 +82,7 @@ func rootFormulaRow(w *gui.Window, app *App, formula *BrewFormula) gui.View {
 }
 
 // dependencyColumnView shows the dependencies of a formula at col.Depth.
-func dependencyColumnView(w *gui.Window, app *App, installed *BrewInstalled, col dependencyColumn) gui.View {
+func dependencyColumnView(w *gui.Window, app *controllers.App, installed *models.BrewInstalled, col models.DependencyColumn) gui.View {
 	columnID := fmt.Sprintf("dependency-column-%d", col.Depth)
 	if len(col.Items) == 0 {
 		return gui.Column(gui.ContainerCfg{
@@ -120,7 +117,7 @@ func dependencyColumnView(w *gui.Window, app *App, installed *BrewInstalled, col
 		rowID := gui.ScopeIDN(columnID, "row", i)
 		rows = append(rows, formulaRow(w, rowID, label, desc, dependency == selectedName,
 			func(ctx gui.EventCtx) {
-				selectDependency(ctx.Window, col.Depth, dependency)
+				controllers.SelectDependency(ctx.Window, col.Depth, dependency)
 				ctx.Consume()
 			}))
 	}
@@ -190,42 +187,9 @@ func formulaRow(w *gui.Window, id, name, desc string, selected bool, onClick fun
 	})
 }
 
-// makeDependencyColumns walks from root through the selected
-// dependency path, one column per depth.
-func makeDependencyColumns(installed *BrewInstalled, root *BrewFormula, path []string) []dependencyColumn {
-	if installed == nil || root == nil {
-		return nil
-	}
-
-	var columns []dependencyColumn
-	current := root
-	depth := 0
-	visited := map[string]bool{root.ID(): true}
-
-	for current != nil {
-		columns = append(columns, dependencyColumn{
-			Depth: depth,
-			Items: sortedNames(current.Dependencies),
-		})
-
-		if depth >= len(path) {
-			break
-		}
-		next := installed.Formula(path[depth])
-		if next == nil || visited[next.ID()] {
-			break
-		}
-		visited[next.ID()] = true
-		current = next
-		depth++
-	}
-
-	return columns
-}
-
-// deleteDialogContent builds the body of the delete confirmation dialog.
-func deleteDialogContent(w *gui.Window) gui.View {
-	app := gui.State[App](w)
+// DeleteDialogContent builds the body of the delete confirmation dialog.
+func DeleteDialogContent(w *gui.Window) gui.View {
+	app := gui.State[controllers.App](w)
 	theme := gui.CurrentTheme()
 	formula := app.FormulaPendingDeletion
 	if formula == nil || app.Installed == nil {
@@ -262,7 +226,7 @@ func deleteDialogContent(w *gui.Window) gui.View {
 				Options: radioOptions,
 				Value:   app.DeleteOptionID,
 				OnSelect: func(value string, ctx gui.EventCtx) {
-					gui.State[App](ctx.Window).DeleteOptionID = value
+					gui.State[controllers.App](ctx.Window).DeleteOptionID = value
 					ctx.Consume()
 				},
 			}),
@@ -277,7 +241,7 @@ func deleteDialogContent(w *gui.Window) gui.View {
 						ID:    "delete-dialog-cancel",
 						Label: "Cancel",
 						OnClick: func(ctx gui.EventCtx) {
-							clearPendingDeletion(ctx.Window)
+							controllers.ClearPendingDeletion(ctx.Window)
 							ctx.Window.DialogDismiss()
 							ctx.Consume()
 						},
@@ -288,7 +252,7 @@ func deleteDialogContent(w *gui.Window) gui.View {
 						Variant:  gui.ButtonPrimary,
 						Disabled: !hasSelection,
 						OnClick: func(ctx gui.EventCtx) {
-							confirmDelete(ctx.Window)
+							controllers.ConfirmDelete(ctx.Window)
 							ctx.Consume()
 						},
 					}),

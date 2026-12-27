@@ -1,21 +1,36 @@
-package main
+package views
 
 import (
 	"testing"
 
+	"Ramulo/Controllers"
+	"Ramulo/Models"
+
 	"github.com/go-gui-org/go-gui/gui"
 )
+
+func sampleInstalled() *models.BrewInstalled {
+	return &models.BrewInstalled{
+		Formulae: []models.BrewFormula{
+			{Name: "base", FullName: "base", Desc: "Base library", Dependencies: []string{}},
+			{Name: "libx", FullName: "libx", Desc: "X library", Dependencies: []string{"base"}},
+			{Name: "alpha", FullName: "alpha", Desc: "Alpha tool", Dependencies: []string{"libx"}},
+			{Name: "beta", FullName: "beta", Desc: "Beta tool", Dependencies: []string{"base"}},
+			{Name: "gamma", FullName: "gamma", Desc: "Gamma tool", Dependencies: []string{}},
+		},
+	}
+}
 
 func TestMainViewSelectionAndDeleteDialog(t *testing.T) {
 	gui.SetTheme(gui.ThemeDark)
 
-	state := &App{Installed: sampleInstalled()}
+	state := &controllers.App{Installed: sampleInstalled()}
 	w := gui.NewTestWindow(t, gui.WindowCfg{
 		State:  state,
 		Width:  900,
 		Height: 600,
 	})
-	w.TestRender(mainView)
+	w.TestRender(MainView)
 
 	if found := w.TestFindings(gui.DebugAll); len(found) > 0 {
 		t.Fatalf("debug findings: %v", found)
@@ -43,7 +58,7 @@ func TestMainViewSelectionAndDeleteDialog(t *testing.T) {
 		t.Fatal("dependency column 1 row missing after selecting libx")
 	}
 
-	requestDeletion(w, state.Installed.Formula("libx"))
+	controllers.RequestDeletion(w, state.Installed.Formula("libx"), DeleteDialogContent)
 	w.TestRender(nil)
 	if !w.DialogIsVisible() {
 		t.Fatal("delete dialog is not visible")

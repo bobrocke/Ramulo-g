@@ -1,9 +1,14 @@
-package main
+package views
 
-import "github.com/go-gui-org/go-gui/gui"
+import (
+	"Ramulo/Controllers"
 
-func mainView(w *gui.Window) gui.View {
-	app := gui.State[App](w)
+	"github.com/go-gui-org/go-gui/gui"
+)
+
+// MainView renders the main Ramulo window.
+func MainView(w *gui.Window) gui.View {
+	app := gui.State[controllers.App](w)
 	theme := gui.CurrentTheme()
 
 	content := []gui.View{}

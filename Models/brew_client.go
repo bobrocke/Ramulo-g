@@ -1,4 +1,4 @@
-package main
+package models
 
 import (
 	"bytes"
@@ -14,26 +14,26 @@ import (
 // of the standard locations.
 var ErrBrewNotFound = errors.New("Homebrew was not found at /opt/homebrew/bin/brew or /usr/local/bin/brew.")
 
-// fetchInstalled returns the installed formulae and casks reported by
+// FetchInstalled returns the installed formulae and casks reported by
 // `brew info --json=v2 --installed`.
-func fetchInstalled() (*BrewInstalled, error) {
+func FetchInstalled() (*BrewInstalled, error) {
 	out, err := runBrew("info", "--json=v2", "--installed")
 	if err != nil {
 		return nil, err
 	}
-	return parseInstalled(out)
+	return ParseInstalled(out)
 }
 
-// uninstallPackages removes the named packages without touching their
+// UninstallPackages removes the named packages without touching their
 // dependencies.
-func uninstallPackages(names []string) error {
+func UninstallPackages(names []string) error {
 	args := append([]string{"uninstall", "--ignore-dependencies"}, names...)
 	_, err := runBrew(args...)
 	return err
 }
 
-// parseInstalled decodes the JSON emitted by `brew info --json=v2 --installed`.
-func parseInstalled(data []byte) (*BrewInstalled, error) {
+// ParseInstalled decodes the JSON emitted by `brew info --json=v2 --installed`.
+func ParseInstalled(data []byte) (*BrewInstalled, error) {
 	var installed BrewInstalled
 	if err := json.Unmarshal(data, &installed); err != nil {
 		return nil, err

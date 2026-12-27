@@ -1,13 +1,15 @@
-package main
+package controllers
 
 import (
 	"fmt"
 
+	"Ramulo/Models"
+
 	"github.com/go-gui-org/go-gui/gui"
 )
 
-// loadInstalled loads the installed packages in the background.
-func loadInstalled(w *gui.Window) {
+// LoadInstalled loads the installed packages in the background.
+func LoadInstalled(w *gui.Window) {
 	app := gui.State[App](w)
 	if app.IsLoading {
 		return
@@ -16,7 +18,7 @@ func loadInstalled(w *gui.Window) {
 	app.ErrorMessage = ""
 
 	go func() {
-		installed, err := fetchInstalled()
+		installed, err := models.FetchInstalled()
 		w.QueueCommand(func(w *gui.Window) {
 			a := gui.State[App](w)
 			if err != nil {
@@ -30,9 +32,10 @@ func loadInstalled(w *gui.Window) {
 	}()
 }
 
-// requestDeletion opens the delete confirmation dialog for formula, or
-// for the currently selected formula when formula is nil.
-func requestDeletion(w *gui.Window, formula *BrewFormula) {
+// RequestDeletion opens the delete confirmation dialog for formula, or
+// for the currently selected formula when formula is nil. The dialog
+// body is provided by the supplied view builder.
+func RequestDeletion(w *gui.Window, formula *models.BrewFormula, dialogView func(*gui.Window) gui.View) {
 	app := gui.State[App](w)
 	if app.IsDeleting || app.Installed == nil {
 		return
@@ -66,25 +69,27 @@ func requestDeletion(w *gui.Window, formula *BrewFormula) {
 		MinWidth:   gui.SomeF(380),
 		FocusID:    "delete-dialog-ok",
 		OnCancelNo: func(w *gui.Window) {
-			clearPendingDeletion(w)
+			ClearPendingDeletion(w)
 		},
-		CustomView: deleteDialogContent,
+		CustomView: dialogView,
 	})
 }
 
-func clearPendingDeletion(w *gui.Window) {
+// ClearPendingDeletion clears the pending delete target when the dialog
+// is cancelled.
+func ClearPendingDeletion(w *gui.Window) {
 	gui.State[App](w).FormulaPendingDeletion = nil
 }
 
-// confirmDelete dismisses the dialog and deletes the pending formula
+// ConfirmDelete dismisses the dialog and deletes the pending formula
 // with the chosen option.
-func confirmDelete(w *gui.Window) {
+func ConfirmDelete(w *gui.Window) {
 	app := gui.State[App](w)
 	if app.FormulaPendingDeletion == nil || app.Installed == nil {
 		return
 	}
 	target := *app.FormulaPendingDeletion
-	var chosen *FormulaDeletionOption
+	var chosen *models.FormulaDeletionOption
 	for _, option := range app.Installed.DeletionOptions(&target) {
 		if option.ID == app.DeleteOptionID {
 			o := option
@@ -103,7 +108,7 @@ func confirmDelete(w *gui.Window) {
 
 // deleteFormula runs `brew uninstall` in the background, then reloads
 // the installed packages.
-func deleteFormula(w *gui.Window, formulaID string, option FormulaDeletionOption) {
+func deleteFormula(w *gui.Window, formulaID string, option models.FormulaDeletionOption) {
 	app := gui.State[App](w)
 	if app.IsDeleting {
 		return
@@ -116,10 +121,10 @@ func deleteFormula(w *gui.Window, formulaID string, option FormulaDeletionOption
 	names := append([]string(nil), option.PackageNames...)
 
 	go func() {
-		var installed *BrewInstalled
+		var installed *models.BrewInstalled
 		var err error
-		if err = uninstallPackages(names); err == nil {
-			installed, err = fetchInstalled()
+		if err = models.UninstallPackages(names); err == nil {
+			installed, err = models.FetchInstalled()
 		}
 		w.QueueCommand(func(w *gui.Window) {
 			a := gui.State[App](w)

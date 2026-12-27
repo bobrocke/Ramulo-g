@@ -1,4 +1,4 @@
-package main
+package models
 
 import (
 	"cmp"
@@ -259,4 +259,43 @@ func sortedNames(names []string) []string {
 		return cmp.Compare(strings.ToLower(a), strings.ToLower(b))
 	})
 	return sorted
+}
+
+// DependencyColumn is one column of the dependency map.
+type DependencyColumn struct {
+	Depth int
+	Items []string
+}
+
+// MakeDependencyColumns walks from root through the selected
+// dependency path, one column per depth.
+func MakeDependencyColumns(installed *BrewInstalled, root *BrewFormula, path []string) []DependencyColumn {
+	if installed == nil || root == nil {
+		return nil
+	}
+
+	var columns []DependencyColumn
+	current := root
+	depth := 0
+	visited := map[string]bool{root.ID(): true}
+
+	for current != nil {
+		columns = append(columns, DependencyColumn{
+			Depth: depth,
+			Items: sortedNames(current.Dependencies),
+		})
+
+		if depth >= len(path) {
+			break
+		}
+		next := installed.Formula(path[depth])
+		if next == nil || visited[next.ID()] {
+			break
+		}
+		visited[next.ID()] = true
+		current = next
+		depth++
+	}
+
+	return columns
 }

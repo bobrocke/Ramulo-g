@@ -1,4 +1,4 @@
-package main
+package views
 
 import (
 	"os/exec"
@@ -6,6 +6,8 @@ import (
 
 	"github.com/go-gui-org/go-gui/gui"
 )
+
+const appVersion = "0.1"
 
 const releasesURL = "https://github.com/bobrocke/Ramulo/releases"
 
@@ -22,7 +24,8 @@ func openURL(url string) {
 	_ = cmd.Start()
 }
 
-func openAboutWindow(app *gui.App) {
+// OpenAboutWindow opens the About Ramulo window.
+func OpenAboutWindow(app *gui.App) {
 	if app == nil {
 		return
 	}
@@ -35,12 +38,13 @@ func openAboutWindow(app *gui.App) {
 				gui.ThemeLight.WithBorders(true),
 				gui.ThemeDark.WithBorders(true),
 			)
-			w.SetView(aboutView)
+			w.SetView(AboutView)
 		},
 	})
 }
 
-func aboutView(w *gui.Window) gui.View {
+// AboutView renders the About Ramulo window.
+func AboutView(w *gui.Window) gui.View {
 	theme := gui.CurrentTheme()
 
 	titleStyle := theme.TextStyleTitleSmall

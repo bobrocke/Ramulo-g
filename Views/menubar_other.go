@@ -1,20 +1,16 @@
 //go:build !darwin
 
-package main
+package views
 
 import "github.com/go-gui-org/go-gui/gui"
 
-func setupMenubar(app *gui.App, w *gui.Window) {}
-
-// refreshMenubar is a no-op: the in-window menubar reads command state
-// every frame, so the Delete Package item disables itself.
-func refreshMenubar(app *gui.App, w *gui.Window) {}
-
+// windowMenubar returns the in-window menubar used on non-macOS
+// platforms.
 func windowMenubar(w *gui.Window) gui.View {
 	return gui.Menubar(w, gui.MenubarCfg{
 		Action: func(id string, ctx gui.EventCtx) {
 			if id == "help.about" {
-				openAboutWindow(ctx.Window.App())
+				OpenAboutWindow(ctx.Window.App())
 				ctx.Consume()
 			}
 		},

@@ -1,4 +1,4 @@
-package main
+package models
 
 import (
 	"reflect"
@@ -47,7 +47,7 @@ func TestParseInstalled(t *testing.T) {
 		]
 	}`)
 
-	installed, err := parseInstalled(data)
+	installed, err := ParseInstalled(data)
 	if err != nil {
 		t.Fatalf("parseInstalled: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestMakeDependencyColumns(t *testing.T) {
 	installed := sampleInstalled()
 	root := installed.Formula("alpha")
 
-	columns := makeDependencyColumns(installed, root, nil)
+	columns := MakeDependencyColumns(installed, root, nil)
 	if len(columns) != 1 {
 		t.Fatalf("columns = %d, want 1", len(columns))
 	}
@@ -191,7 +191,7 @@ func TestMakeDependencyColumns(t *testing.T) {
 		t.Errorf("column items = %v", columns[0].Items)
 	}
 
-	columns = makeDependencyColumns(installed, root, []string{"libx"})
+	columns = MakeDependencyColumns(installed, root, []string{"libx"})
 	if len(columns) != 2 {
 		t.Fatalf("columns = %d, want 2", len(columns))
 	}
@@ -199,7 +199,7 @@ func TestMakeDependencyColumns(t *testing.T) {
 		t.Errorf("second column items = %v", columns[1].Items)
 	}
 
-	if got := makeDependencyColumns(installed, nil, nil); got != nil {
+	if got := MakeDependencyColumns(installed, nil, nil); got != nil {
 		t.Errorf("nil root columns = %v, want nil", got)
 	}
 }
